@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>Date Daveti</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;1,500&family=Nunito:wght@500;700&display=swap">
+<style>
+/* tek kartlık davetiye, ortada; tek tema: pembe zarf */
+:root{--bg:#f7c8d2;--card:#fffafb;--ink:#4a1228;--accent:#c81e4f;--soft:#fbe3e9;--d:'Fraunces',Georgia,serif;--b:'Nunito',system-ui,sans-serif}
+body{background:var(--bg);color:var(--ink);font:500 17px/1.5 var(--b)}
+main{min-height:90vh;display:grid;place-items:center;padding-block:32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.card{width:100%;max-width:420px;box-sizing:border-box;background:var(--card);border-radius:24px;padding:36px 24px;text-align:center;box-shadow:0 20px 50px #4a122826;outline:2px dashed var(--accent);outline-offset:-10px}
+h1{font:600 2rem/1.15 var(--d);margin:12px 0;text-wrap:balance}
+.heart{font-size:64px;line-height:1;color:var(--accent);animation:beat 1.4s infinite}
+@keyframes beat{15%{transform:scale(1.18)}30%{transform:scale(1)}}
+button{font:700 1rem var(--b);border:2px solid var(--accent);border-radius:99px;padding:12px 22px;cursor:pointer;background:var(--card);color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.primary,.chip[aria-pressed="true"]{background:var(--accent);color:var(--card)}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:20px}
+#no{transition:transform .2s}
+label{display:block;margin-top:18px;font-weight:700}
+input{font:inherit;color:var(--ink);background:var(--soft);border:0;border-radius:12px;padding:10px;margin-top:6px;max-width:100%}
+.ticket{background:var(--soft);border-radius:16px;padding:16px;font:italic 500 1.15rem/1.6 var(--d)}
+#err{color:var(--accent);min-height:1.5em;margin:8px 0 0}
+@media(prefers-reduced-motion:reduce){.heart{animation:none}#no{transition:none}}
+</style>
+<main><div class="card">
+ <div class="heart" aria-hidden="true">♥</div>
+
+ <section id="s1">
+  <h1>Benimle date'e çıkar mısın?</h1>
+  <p id="tease">Cevabını iyi düşün (ama çok da düşünme).</p>
+  <div class="row"><button class="primary" id="yes">Evet</button><button id="no">Hayır</button></div>
+ </section>
+
+ <section id="s2" hidden>
+  <h1>Biliyordum! Planı sen seç</h1>
+  <div class="row" id="plans">
+   <button class="chip" aria-pressed="false">Akşam yemeği</button>
+   <button class="chip" aria-pressed="false">Sinema</button>
+   <button class="chip" aria-pressed="false">Kahve ve tatlı</button>
+   <button class="chip" aria-pressed="false">Sahilde yürüyüş</button>
+   <button class="chip" aria-pressed="false">Valorant</button>
+   <button class="chip" aria-pressed="false">LoL</button>
+   <button class="chip" aria-pressed="false">TFT</button>
+   <button class="chip" aria-pressed="false">Film gecesi</button>
+  </div>
+  <label>Hangi gün?<br><input type="date" id="date"></label>
+  <label>Saat kaçta?<br><input type="time" id="time" value="19:00"></label>
+  <p id="err" role="alert"></p>
+  <button class="primary" id="done">Randevuyu onayla</button>
+ </section>
+
+ <section id="s3" hidden>
+  <h1>Anlaştık, sevgilim</h1>
+  <p class="ticket" id="summary"></p>
+  <p>Bunu kopyalayıp bana gönder. Geç kalmak yok.</p>
+  <button class="primary" id="copy">Mesajı kopyala</button>
+ </section>
+</div></main>
+<script>
+const $=id=>document.getElementById(id);
+const lines=["Emin misin?","Bir daha düşün...","O butona basamazsın ki","Kalbim kırılıyor","Tatlı da ısmarlayacağım!","Tek doğru cevap var"];
+let n=0,plan="";
+function flee(e){
+ e.preventDefault();
+ const x=(n%2?1:-1)*(30+Math.random()*60), y=(Math.random()-.3)*90;
+ $('no').style.transform=`translate(${x}px,${y}px)`;
+ $('tease').textContent=lines[n%lines.length];
+ $('yes').style.fontSize=Math.min(1+ ++n*.12,2)+'rem';
+}
+['pointerenter','pointerdown','click'].forEach(t=>$('no').addEventListener(t,flee));
+$('yes').onclick=()=>{$('s1').hidden=true;$('s2').hidden=false};
+const now=new Date(),iso=ms=>new Date(ms-now.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+$('date').min=iso(+now);$('date').value=iso(+now+864e5);
+$('plans').onclick=e=>{
+ const b=e.target.closest('.chip');if(!b)return;
+ [...$('plans').children].forEach(c=>c.setAttribute('aria-pressed',c===b));plan=b.textContent;$('err').textContent="";
+};
+$('done').onclick=()=>{
+ const d=$('date').value,t=$('time').value;
+ const miss=!plan?"Önce yukarıdan bir plan seç.":!d?"Bir gün seç.":!t?"Bir saat seç.":"";
+ if(miss){$('err').textContent=miss;$('done').textContent=miss;setTimeout(()=>$('done').textContent="Randevuyu onayla",1800);return}
+ const day=new Date(d+'T00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'});
+ $('summary').textContent=`${plan}, ${day}, saat ${t}`;
+ $('s2').hidden=true;$('s3').hidden=false;
+};
+$('copy').onclick=()=>{
+ const msg="Date davetini kabul ettim ♥ "+$('summary').textContent;
+ const fail=()=>{$('summary').textContent=msg;getSelection().selectAllChildren($('summary'));$('copy').textContent="Seçili yazıyı kopyala"};
+ try{navigator.clipboard.writeText(msg).then(()=>$('copy').textContent="Kopyalandı",fail)}catch(e){fail()}
+};
+</script>
